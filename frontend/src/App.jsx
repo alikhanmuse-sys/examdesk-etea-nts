@@ -4,6 +4,8 @@ import Verify, { MAX_STRIKES } from "./components/Verify.jsx";
 import PracticeSetup from "./components/PracticeSetup.jsx";
 import Exam, { LETTERS } from "./components/Exam.jsx";
 import Result from "./components/Result.jsx";
+import ContentPage from "./components/ContentPage.jsx";
+import { PAGES } from "./content/pages.js";
 import { BLUEPRINTS, QUESTIONS, PAST_PAPERS, TOPICS } from "./data/fallback.js";
 import * as api from "./api.js";
 import { advanceTarget, canSubmit, remainingCount } from "./examLogic.js";
@@ -90,10 +92,16 @@ function loadSaved() {
   } catch { return null; }
 }
 
+function routeFromHash() {
+  const slug = window.location.hash.replace(/^#\/?/, "").split("/")[0];
+  return PAGES[slug] ? slug : "home";
+}
+
 export default function App() {
   const [catalog, setCatalog] = useState(FALLBACK_CATALOG);
   const [apiOnline, setApiOnline] = useState(false);
   const [screen, setScreen] = useState("home"); // home | verify | practice-setup | countdown | exam | result
+  const [route, setRoute] = useState(routeFromHash); // home | about | contact | privacy | terms | disclaimer | cookies
   const [verifyExam, setVerifyExam] = useState(null);
   const [practiceSetup, setPracticeSetup] = useState(null); // { examId, initialSection }
   const [pending, setPending] = useState(null);
@@ -119,6 +127,15 @@ export default function App() {
     api.fetchCatalog()
       .then((data) => { setCatalog(data); setApiOnline(true); })
       .catch(() => setApiOnline(false));
+  }, []);
+
+  useEffect(() => {
+    const onHash = () => {
+      setRoute(routeFromHash());
+      setScreen((current) => (current === "home" ? current : "home"));
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
   const persist = useCallback((a) => {
@@ -434,7 +451,22 @@ export default function App() {
     setResult(null);
     setSaved(loadSaved());
     setScreen("home");
+    setRoute("home");
+    if (window.location.hash !== "#/") window.location.hash = "#/";
     window.scrollTo(0, 0);
+  };
+
+  // In-page sections live on the home page; from a content page we first
+  // return home, then scroll once the section exists.
+  const goSection = (id) => {
+    setScreen("home");
+    setRoute("home");
+    if (window.location.hash !== "#/") window.location.hash = "#/";
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 30);
+    });
   };
 
   const resume = async () => {
@@ -565,6 +597,18 @@ export default function App() {
     );
   }
 
+  if (route !== "home") {
+    return (
+      <ContentPage
+        slug={route}
+        onHome={goHome}
+        onSection={goSection}
+        onProtected={(examId) => { setVerifyExam(examId); setScreen("verify"); }}
+        onPractice={(examId) => { setPracticeSetup({ examId, initialSection: null }); setScreen("practice-setup"); }}
+      />
+    );
+  }
+
   return (
     <Home
       catalog={catalog}
@@ -575,6 +619,8 @@ export default function App() {
       onTopic={(examId, topic) => { setPracticeSetup({ examId, initialSection: topic }); setScreen("practice-setup"); }}
       onResume={resume}
       onDiscard={() => { try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ } setSaved(null); }}
+      onSection={goSection}
+      onHome={goHome}
     />
   );
 }

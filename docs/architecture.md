@@ -1,7 +1,10 @@
 # Production architecture
 
-The prototype in this repo is a dependency-free front end that proves the
-exam experience. This document is the plan for the production system behind it.
+This repo now runs the exam experience as a React frontend (`frontend/`)
+backed by a Python FastAPI service (`backend/`) with SQLite storage. The
+server owns the attempt deadline, the answer key and scoring; the frontend
+only falls back to bundled demo data when the API is unreachable (static
+hosting). This document is the plan for scaling that system to production.
 
 ## Principles
 
@@ -17,9 +20,11 @@ exam experience. This document is the plan for the production system behind it.
 
 ## Stack (modular monolith first)
 
-- Front end: Next.js/React (this prototype's screens port directly)
-- API: stateless service behind a load balancer, horizontal scaling
-- Database: PostgreSQL + connection pooling (PgBouncer)
+- Front end: React + Vite (in this repo, `frontend/`)
+- API: Python FastAPI (in this repo, `backend/`), stateless behind a load
+  balancer with horizontal scaling once storage moves off SQLite
+- Database: SQLite now; PostgreSQL + connection pooling (PgBouncer) next —
+  the attempts/answers/integrity_events schema maps across directly
 - Redis: sessions, rate limits, leaderboards, job queue
 - Object storage + CDN: question images, diagrams, paper assets
 - Queue workers: scoring verification, notifications, analytics

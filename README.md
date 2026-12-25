@@ -39,7 +39,10 @@ the right.
 The home page is a full-width website — sticky header/navigation, hero
 with profession portraits (engineer, doctor, teacher and student —
 AI-generated illustrations, optimised WebP in `frontend/public/images/`),
-features, dedicated ETEA and NTS sections, past-paper room, topic repair,
+attractive equal-height feature cards with icons and hover states
+(including clearly badged **Coming Soon** cards for progress tracking and
+the daily challenge, which are not live yet), dedicated ETEA and NTS
+sections, past-paper room, topic repair,
 
 how-it-works, FAQ, call to action and a rich footer — in the same navy
 "test centre terminal" identity as the exam screens. The footer credits
@@ -148,6 +151,7 @@ pip install pytest httpx
 python -m pytest tests/ -q
 
 cd ../frontend
+npm test
 npm run build
 ```
 
@@ -206,8 +210,9 @@ docker-compose.yml
 
 - Full-width website home: header/navigation, hero with profession
   portraits (engineer, doctor, teacher, student; AI-generated, WebP),
-  features, ETEA and NTS sections, past-paper room, topic repair, FAQ and
-  footer ("A project of LogicStack")
+  attractive equal-height cards with icons and hover effects, ETEA and
+  NTS sections, past-paper room, topic repair, FAQ and footer
+  ("A project of LogicStack")
 - Public pages — About, Contact, Privacy Policy, Terms of Service,
   Disclaimer, Cookies Policy — as in-app hash routes and crawlable static
   HTML copies with sitemap/robots for search and AdSense review
@@ -237,6 +242,13 @@ docker-compose.yml
   that re-serves only missed questions
 - Result card: score bubble, correct/wrong/skipped, subject split,
   integrity summary, full answer review with explanations
+
+## Coming soon (not live yet)
+
+- **Track your progress** — mastery over time, subject trends and attempt
+  history (shown on the home page with a Coming Soon badge)
+- **Daily challenge** — one fresh timed set every day with streaks
+  (also badged Coming Soon; no live daily set exists yet)
 
 ## Next steps (see docs/architecture.md)
 

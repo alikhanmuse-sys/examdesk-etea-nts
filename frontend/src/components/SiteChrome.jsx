@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 export function Brand({ sub }) {
   return (
@@ -52,6 +52,76 @@ export function SiteHeader({ onHome, onSection, onStartMock }) {
         </nav>
       </div>
     </header>
+  );
+}
+
+// Exam choice shown when "Start mock" is clicked: the user picks ETEA or
+// NTS first, and only then goes to that exam's protected verify screen.
+// Closing (X, backdrop or Escape) returns to the page with nothing started.
+export function ExamChoiceDialog({ open, onClose, onChoose }) {
+  const closeRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    closeRef.current?.focus();
+    const onKey = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="exam-choice-backdrop"
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+    >
+      <div
+        className="exam-choice"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="exam-choice-title"
+        aria-describedby="exam-choice-sub"
+      >
+        <button
+          ref={closeRef}
+          type="button"
+          className="exam-choice-close"
+          aria-label="Close exam choice"
+          onClick={onClose}
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+            strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+        <p className="exam-choice-eyebrow">PROTECTED MOCK</p>
+        <h2 id="exam-choice-title">Choose your exam</h2>
+        <p className="exam-choice-sub" id="exam-choice-sub">
+          Apna exam chunein — the mock opens at the verification screen, so
+          nothing starts until you confirm.
+        </p>
+        <div className="exam-choice-options">
+          <button type="button" className="exam-choice-option etea" onClick={() => onChoose("etea")}>
+            <span className="exam-choice-name">ETEA</span>
+            <span className="exam-choice-detail">ETEA Engineering · CBT-style protected mock</span>
+            <span className="exam-choice-arrow" aria-hidden="true">→</span>
+          </button>
+          <button type="button" className="exam-choice-option nts" onClick={() => onChoose("nts")}>
+            <span className="exam-choice-name">NTS</span>
+            <span className="exam-choice-detail">NTS NAT-I · question book + OMR sheet</span>
+            <span className="exam-choice-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

@@ -1,5 +1,5 @@
-import React, { useEffect } from "react";
-import { SiteHeader, SiteFooter } from "./SiteChrome.jsx";
+import React, { useEffect, useState } from "react";
+import { SiteHeader, SiteFooter, ExamChoiceDialog } from "./SiteChrome.jsx";
 import { PAGE_ORDER, PAGES } from "../content/pages.js";
 
 // Paragraphs support [label](url) links. Internal #/page links stay in
@@ -30,6 +30,7 @@ export function renderRich(text) {
 
 export default function ContentPage({ slug, onHome, onSection, onProtected, onPractice }) {
   const page = PAGES[slug];
+  const [choiceOpen, setChoiceOpen] = useState(false);
 
   useEffect(() => {
     document.title = `${page.title} — ExamDesk`;
@@ -39,7 +40,12 @@ export default function ContentPage({ slug, onHome, onSection, onProtected, onPr
 
   return (
     <div className="site">
-      <SiteHeader onHome={onHome} onSection={onSection} onStartMock={() => onProtected("etea")} />
+      <SiteHeader onHome={onHome} onSection={onSection} onStartMock={() => setChoiceOpen(true)} />
+      <ExamChoiceDialog
+        open={choiceOpen}
+        onClose={() => setChoiceOpen(false)}
+        onChoose={(examId) => { setChoiceOpen(false); onProtected(examId); }}
+      />
       <main>
         <section className="page-hero">
           <div className="site-container">
@@ -75,8 +81,8 @@ export default function ContentPage({ slug, onHome, onSection, onProtected, onPr
               <div className="aside-cta">
                 <h3>Ready to practise?</h3>
                 <p>Sit a protected mock under test-hall rules, or warm up with a practice quiz.</p>
-                <button className="btn primary" onClick={() => onProtected("etea")}>Start ETEA mock</button>
-                <button className="btn" onClick={() => onPractice("nts")}>NTS practice quiz</button>
+                <button className="btn primary" onClick={() => setChoiceOpen(true)}>Start mock</button>
+                <button className="btn" onClick={() => onPractice("etea")}>Practice</button>
               </div>
             </aside>
           </div>

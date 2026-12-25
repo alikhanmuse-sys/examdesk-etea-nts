@@ -1,5 +1,5 @@
-import React from "react";
-import { SiteHeader, SiteFooter } from "./SiteChrome.jsx";
+import React, { useState } from "react";
+import { SiteHeader, SiteFooter, ExamChoiceDialog } from "./SiteChrome.jsx";
 
 export { Brand } from "./SiteChrome.jsx";
 
@@ -174,9 +174,16 @@ export default function Home({
   onProtected, onPractice, onTopic, onResume, onDiscard, onSection, onHome,
 }) {
   const { blueprints, pastPapers, topics } = catalog;
+  const [choiceOpen, setChoiceOpen] = useState(false);
+  const openChoice = () => setChoiceOpen(true);
   return (
     <div className="site">
-      <SiteHeader onHome={onHome} onSection={onSection} onStartMock={() => onProtected("etea")} />
+      <SiteHeader onHome={onHome} onSection={onSection} onStartMock={openChoice} />
+      <ExamChoiceDialog
+        open={choiceOpen}
+        onClose={() => setChoiceOpen(false)}
+        onChoose={(examId) => { setChoiceOpen(false); onProtected(examId); }}
+      />
 
       <main>
         {/* ---------- hero (full width) ---------- */}
@@ -187,18 +194,14 @@ export default function Home({
               <h1>Train in the same terminal you will face on test day.</h1>
               <p className="urdu" lang="ur" dir="rtl">اصل امتحان جیسا ماحول، روزانہ کی مشق کے لیے۔</p>
               <div className="hero-actions">
-                <button className="btn etea hero-btn" onClick={() => onProtected("etea")}>
-                  Start ETEA protected mock
-                </button>
-                <button className="btn nts hero-btn" onClick={() => onProtected("nts")}>
-                  Start NTS protected mock
+                <button className="btn primary hero-btn" onClick={openChoice}>
+                  Start mock
                 </button>
                 <button className="btn hero-btn ghost-light" onClick={() => onPractice("etea")}>
-                  Practice quiz
+                  Practice
                 </button>
               </div>
               <div className="hero-stats" aria-label="ExamDesk at a glance">
-                <div><b>20 + 20</b><span>demo questions, real pattern proportions</span></div>
                 <div><b>Protected</b><span>fullscreen, strikes, server clock</span></div>
                 <div><b>OMR</b><span>question book + answer sheet</span></div>
                 <div><b>Instant</b><span>result card + answer review</span></div>
@@ -425,8 +428,8 @@ export default function Home({
               <p>Sit a protected paper under test-hall rules, or warm up with a practice quiz first.</p>
             </div>
             <div className="cta-actions">
-              <button className="btn etea hero-btn" onClick={() => onProtected("etea")}>ETEA protected mock</button>
-              <button className="btn nts hero-btn" onClick={() => onProtected("nts")}>NTS protected mock</button>
+              <button className="btn primary hero-btn" onClick={openChoice}>Start mock</button>
+              <button className="btn hero-btn ghost-light" onClick={() => onPractice("etea")}>Practice</button>
             </div>
           </div>
         </section>

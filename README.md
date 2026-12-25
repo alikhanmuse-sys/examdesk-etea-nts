@@ -34,6 +34,46 @@ full width, like a CBT terminal, with the section rail on the left, the
 question in the middle and the answer palette plus skipped-question tray on
 the right.
 
+## Website & public pages
+
+The home page is a full-width website — sticky header/navigation, hero,
+features, dedicated ETEA and NTS sections, past-paper room, topic repair,
+how-it-works, FAQ, call to action and a rich footer — in the same navy
+"test centre terminal" identity as the exam screens. The footer credits
+**A project of [LogicStack](https://logicstack.org)**.
+
+Public information pages (About, Contact, Privacy Policy, Terms of
+Service, Disclaimer, Cookies Policy) exist twice, from one content source
+(`frontend/src/content/pages.js`):
+
+- **In-app hash routes** — `#/about`, `#/contact`, `#/privacy`, `#/terms`,
+  `#/disclaimer`, `#/cookies` — linked from the header and footer, so they
+  work on static GitHub Pages hosting with no server rewrites.
+- **Crawlable static copies** — `frontend/public/about.html` etc., with
+  their own titles/descriptions, plus `robots.txt` and `sitemap.xml`
+  (currently pointing at
+  `https://alikhanmuse-sys.github.io/examdesk-etea-nts/`; update the base
+  in `frontend/scripts/generate-static-pages.mjs` when a custom domain is
+  connected, then regenerate).
+
+After editing page content, regenerate the static copies:
+
+```bash
+cd frontend
+npm run generate:pages
+```
+
+### AdSense readiness
+
+The About/Contact/Privacy/Terms/Disclaimer/Cookies pages, sitemap and
+robots file are in place, but pages alone do not guarantee AdSense
+approval. Before applying, connect a custom domain you own, make sure the
+site is fully live and navigable, and after approval add `ads.txt` at the
+site root with your real publisher ID (never a placeholder). If ads are
+enabled, update the Privacy/Cookies pages first and add consent handling
+where required — both pages already disclose future Google advertising
+cookies and opt-out routes.
+
 ## Run locally
 
 ### 1. Backend (Python API, port 8000)
@@ -136,7 +176,12 @@ frontend/
   src/App.jsx             screen state, attempt engine wiring, integrity
   src/api.js              Python API client (with timeout + fallback signal)
   src/components/
-    Home.jsx              home desk, exam cards, past-paper room, topic repair
+    Home.jsx              full-width website home (hero, features, FAQ, ...)
+    SiteChrome.jsx        sticky header/navigation + rich footer
+    ContentPage.jsx       About/Contact/Privacy/Terms/Disclaimer/Cookies
+  src/content/pages.js    single source for public page content
+  scripts/generate-static-pages.mjs  builds public/*.html + robots/sitemap
+  public/                 static legal pages, robots.txt, sitemap.xml
     PracticeSetup.jsx     subject choices + question-count slider
     Verify.jsx            ETEA verification / NTS question-book cover
     Exam.jsx              full-width exam screen, palette, skipped tray, OMR
@@ -156,7 +201,12 @@ docker-compose.yml
 
 ## What works
 
-- Home desk with both exam blueprints, past-paper room and topic repair
+- Full-width website home: header/navigation, hero with terminal preview,
+  features, ETEA and NTS sections, past-paper room, topic repair, FAQ and
+  footer ("A project of LogicStack")
+- Public pages — About, Contact, Privacy Policy, Terms of Service,
+  Disclaimer, Cookies Policy — as in-app hash routes and crawlable static
+  HTML copies with sitemap/robots for search and AdSense review
 - ETEA verification screen and NTS question-book cover (colour + book number)
 - Protected mock: fullscreen, countdown, server-owned deadline, integrity
   strikes (tab switch / blur / fullscreen exit / screenshot attempt),

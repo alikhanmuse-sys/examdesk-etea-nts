@@ -3,11 +3,36 @@ import { SiteHeader, SiteFooter } from "./SiteChrome.jsx";
 
 export { Brand } from "./SiteChrome.jsx";
 
+const ICON_PATHS = {
+  shield: ["M12 3l7 2.6V11c0 4.6-3 8.1-7 10-4-1.9-7-5.4-7-10V5.6L12 3z", "m9 11.8 2.1 2.1L15.4 9.6"],
+  book: ["M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.7A1.7 1.7 0 0 0 5 19.7V4.5z", "M5 19.5A1.5 1.5 0 0 1 6.5 18H19v3H6.5A1.5 1.5 0 0 1 5 19.5z"],
+  grid: ["M4 4h16v16H4z", "M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"],
+  return: ["M4.5 9a8 8 0 1 1-1 6", "M4 4v5h5"],
+  chart: ["M4 20V10M10 20V4M16 20v-8M22 20H2"],
+  target: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z", "M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"],
+  progress: ["M4 19V5", "M4 19h17", "m7 15 4-5 3.5 3L19 7", "M15.5 7H19v3.5"],
+  calendar: ["M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z", "M4 10h16M8 3v4M16 3v4", "m9.5 16 2 2 3.5-4"],
+  monitor: ["M4 5h16v11H4z", "M9 20h6M12 16v4"],
+  file: ["M7 3h7l4 4v14H7z", "M14 3v4h4", "M9.5 12h5M9.5 16h5"],
+};
+
+function Icon({ name }) {
+  return (
+    <svg className="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {(ICON_PATHS[name] || ICON_PATHS.book).map((d) => <path d={d} key={d} />)}
+    </svg>
+  );
+}
+
 function ExamCard({ bp, onProtected, onPractice }) {
   return (
     <article className={`slip exam-card ${bp.accent}`}>
-      <div className="kicker">
-        {bp.exam} · {bp.personality === "cbt" ? "COMPUTER-BASED TEST" : "QUESTION BOOK + OMR"}
+      <div className="exam-card-top">
+        <span className="icon-medallion"><Icon name={bp.personality === "cbt" ? "monitor" : "book"} /></span>
+        <div className="kicker">
+          {bp.exam} · {bp.personality === "cbt" ? "COMPUTER-BASED TEST" : "QUESTION BOOK + OMR"}
+        </div>
       </div>
       <h2>{bp.title}</h2>
       <div className="route">{bp.route}</div>
@@ -37,28 +62,45 @@ function ExamCard({ bp, onProtected, onPractice }) {
 
 const FEATURES = [
   {
-    title: "Protected mock mode",
+    title: "Protected mock mode", icon: "shield", accent: "blue", meta: "Fullscreen · strikes · server clock",
     text: "Fullscreen paper, server-owned clock, integrity strikes for tab switches, fullscreen exits and screenshot attempts — three strikes and the paper submits itself.",
   },
   {
-    title: "Practice with explanations",
+    title: "Practice with explanations", icon: "book", accent: "teal", meta: "Subject + question-count setup",
     text: "Choose a subject and question count, answer at your own pace, and read why the correct option is correct after every question.",
   },
   {
-    title: "Real OMR sheet practice",
-    text: "NTS papers come with a colour-coded question book and a full OMR answer sheet you fill bubble by bubble and scan before submitting.",
+    title: "Real OMR sheet practice", icon: "grid", accent: "crimson", meta: "Question book · bubble palette",
+    text: "NTS papers come with a colour-coded question book and a full OMR answer sheet to complete and scan before submitting.",
   },
   {
-    title: "Skipped questions return",
+    title: "Skipped questions return", icon: "return", accent: "blue", meta: "Skipped tray · auto-revisit",
     text: "Skip freely: skipped numbers collect in a tray on the right and come back automatically, one by one, until every question is answered.",
   },
   {
-    title: "Instant result & review clinic",
+    title: "Instant result & review clinic", icon: "chart", accent: "teal", meta: "Subject split · missed-question drill",
     text: "Score card, subject split and a full answer review the moment you submit — then a repair drill that re-serves only what you missed.",
   },
   {
-    title: "Topic repair",
+    title: "Topic repair", icon: "target", accent: "crimson", meta: "Weakest subject first",
     text: "See mastery topic by topic and drill your weakest subject first, instead of repeating whole papers you already know.",
+  },
+];
+
+const COMING_SOON = [
+  {
+    title: "Track your progress",
+    icon: "progress",
+    accent: "navy",
+    text: "Mastery over time, subject trends and a full attempt history, so every mock shows whether the repair work is actually working.",
+    meta: "Attempt history · subject trends",
+  },
+  {
+    title: "Daily challenge",
+    icon: "calendar",
+    accent: "navy",
+    text: "One fresh, timed set of questions every day with a streak to protect — small daily reps between full protected mocks.",
+    meta: "Fresh set daily · streaks",
   },
 ];
 
@@ -86,6 +128,10 @@ const FAQS = [
   {
     q: "Is ExamDesk free?",
     a: "The current demo papers and practice quizzes are free to use. If paid plans are introduced later, what is free today will be clearly labelled before anything changes.",
+  },
+  {
+    q: "What is coming next on ExamDesk?",
+    a: "Progress tracking (mastery over time, subject trends and attempt history) and a daily challenge are in the works and are marked Coming Soon on the home page. They are not live yet — everything without that badge is available today.",
   },
   {
     q: "Do patterns ever change?",
@@ -139,12 +185,6 @@ export default function Home({
             <div className="hero-copy">
               <p className="hero-eyebrow">ETEA ENGINEERING · NTS NAT-I PREPARATION</p>
               <h1>Train in the same terminal you will face on test day.</h1>
-              <p className="hero-lede">
-                ETEA mocks run like the CBT terminal — verify, countdown, Save
-                &amp; Next, Skip, instant result card. NTS papers open like the
-                real question book, colour band and all, with an OMR sheet you
-                fill bubble by bubble.
-              </p>
               <p className="urdu" lang="ur" dir="rtl">اصل امتحان جیسا ماحول، روزانہ کی مشق کے لیے۔</p>
               <div className="hero-actions">
                 <button className="btn etea hero-btn" onClick={() => onProtected("etea")}>
@@ -192,10 +232,28 @@ export default function Home({
             </div>
             <div className="feature-grid">
               {FEATURES.map((f, i) => (
-                <article className="feature-card" key={f.title}>
-                  <span className="feature-num">{String(i + 1).padStart(2, "0")}</span>
+                <article className={`feature-card accent-${f.accent}`} key={f.title}>
+                  <div className="feature-card-top">
+                    <span className="icon-medallion"><Icon name={f.icon} /></span>
+                    <span className="feature-num">{String(i + 1).padStart(2, "0")}</span>
+                  </div>
                   <h3>{f.title}</h3>
                   <p>{f.text}</p>
+                  <div className="feature-meta">{f.meta}</div>
+                </article>
+              ))}
+              {COMING_SOON.map((f) => (
+                <article className={`feature-card coming-soon accent-${f.accent}`} key={f.title} aria-label={`${f.title} — coming soon`}>
+                  <span className="coming-soon-badge">COMING SOON</span>
+                  <div className="feature-card-top">
+                    <span className="icon-medallion"><Icon name={f.icon} /></span>
+                  </div>
+                  <h3>{f.title}</h3>
+                  <p>{f.text}</p>
+                  <div className="feature-meta">{f.meta}</div>
+                  <button className="btn small coming-soon-btn" type="button" disabled aria-disabled="true">
+                    Coming soon
+                  </button>
                 </article>
               ))}
             </div>
@@ -272,18 +330,24 @@ export default function Home({
             </div>
             <div className="paper-list">
               {pastPapers.map((p) => (
-                <div className="paper-row" key={p.id}>
-                  <div className="paper-year">{p.year.split(" ")[0]}</div>
-                  <div>
-                    <h3>{p.title}</h3>
-                    <div className="meta">{p.year} · {p.questions} MCQs · {p.minutes} MIN DEMO PAPER</div>
+                <article className={`paper-row paper-card accent-${p.exam}`} key={p.id}>
+                  <div className="paper-card-top">
+                    <span className="icon-medallion"><Icon name="file" /></span>
+                    <div className="paper-year">{p.year.split(" ")[0]}</div>
+                    <span className="source-tag">{p.label.toUpperCase()}</span>
                   </div>
-                  <span className="source-tag">{p.label.toUpperCase()}</span>
-                  <span style={{ display: "flex", gap: 8 }}>
+                  <h3>{p.title}</h3>
+                  <p className="paper-desc">
+                    {p.exam === "etea"
+                      ? "CBT-style demo paper in ETEA proportions, with the skipped tray and submit unlock."
+                      : "Question-book demo paper with the full OMR sheet to fill and scan before submitting."}
+                  </p>
+                  <div className="meta">{p.year} · {p.questions} MCQs · {p.minutes} MIN DEMO PAPER</div>
+                  <span className="paper-actions">
                     <button className="btn small" onClick={() => onPractice(p.exam)}>Study</button>
                     <button className="btn small primary" onClick={() => onProtected(p.exam)}>Paper mode</button>
                   </span>
-                </div>
+                </article>
               ))}
             </div>
           </div>
@@ -299,8 +363,11 @@ export default function Home({
             </div>
             <div className="topic-grid">
               {topics.map((t) => (
-                <article className="slip topic-card" key={`${t.exam}-${t.name}`}>
-                  <div className={`exam-of ${t.exam}`}>{t.exam.toUpperCase()}</div>
+                <article className={`slip topic-card accent-${t.exam}`} key={`${t.exam}-${t.name}`}>
+                  <div className="topic-card-top">
+                    <span className="icon-medallion"><Icon name="target" /></span>
+                    <div className={`exam-of ${t.exam}`}>{t.exam.toUpperCase()}</div>
+                  </div>
                   <h3>{t.name}</h3>
                   <div className="mastery">
                     <div className="mastery-bubble" aria-hidden="true">

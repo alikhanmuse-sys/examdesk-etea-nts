@@ -3,7 +3,7 @@ import React from "react";
 function Brand({ sub }) {
   return (
     <div className="brand">
-      <div className="brand-bubbles" aria-hidden="true">
+      <div className="brand-mark" aria-hidden="true">
         <span className="filled"></span><span></span><span></span><span className="filled"></span>
       </div>
       <div>
@@ -54,11 +54,11 @@ export default function Home({ catalog, apiOnline, saved, onProtected, onPractic
     <div className="wrap">
       <header className="topbar">
         <Brand sub="ETEA Engineering · NTS NAT-I preparation" />
-        <div className="topbar-note">ROLL NO. SLIP · OMR SHEET · CBT TERMINAL<br />ONE DESK FOR TEST DAY</div>
+        <div className="topbar-note">CBT TERMINAL · OMR SHEET · PROTECTED MOCKS<br />EXAMDESK TEST CENTRE</div>
       </header>
 
       <section className="hero">
-        <h1>Practise on the same desk you will sit at on test day.</h1>
+        <h1>Train in the same terminal you will face on test day.</h1>
         <p>
           ETEA mocks run like the CBT terminal — verify, countdown, Save &amp; Next, Skip, instant result card.
           NTS papers open like the real question book, colour band and all, with an OMR sheet you fill bubble by bubble.
@@ -67,7 +67,7 @@ export default function Home({ catalog, apiOnline, saved, onProtected, onPractic
       </section>
 
       {saved && (
-        <div className="strike-banner" style={{ borderColor: "var(--amber)", color: "var(--amber)", background: "#fdf6e3", margin: "22px 0 0" }}>
+        <div className="resume-banner">
           <span>An unfinished {blueprints[saved.examId]?.exam || ""} protected mock is saved on this device. The clock kept running.</span>
           <span style={{ display: "flex", gap: 8 }}>
             <button className="btn small" onClick={onResume}>Resume paper</button>
@@ -104,7 +104,7 @@ export default function Home({ catalog, apiOnline, saved, onProtected, onPractic
 
       <div className="section-head">
         <h2>Topic repair</h2>
-        <p>Mastery shown the way you already read it — a bubble filling with ink.</p>
+        <p>Mastery at a glance, topic by topic. Drill the weakest first.</p>
       </div>
       <div className="topic-grid">
         {topics.map((t) => (

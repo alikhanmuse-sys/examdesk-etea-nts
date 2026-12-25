@@ -19,7 +19,9 @@ function sectionsOf(questions) {
 }
 
 export default function Exam({
-  bp, attempt, now, strikeMessage, onDismissStrike, onAnswer, onOmrAnswer,
+  bp, attempt, now, strikeMessage, shielded = false,
+  fullscreenBlocked = false, fullscreenDenied = false, onReturnFullscreen,
+  onDismissStrike, onAnswer, onOmrAnswer,
   onGoto, onPrev, onSkip, onMark, onSaveNext, onSubmit, onLeave, onRoughChange,
 }) {
   const [showRough, setShowRough] = useState(false);
@@ -39,11 +41,19 @@ export default function Exam({
   const frac = remaining === null ? 1 : Math.max(0, Math.min(1, remaining / totalMs));
   const isLast = current === questions.length - 1;
   const unanswered = questions.map((qq, i) => ({ qq, i })).filter(({ qq }) => answers[qq.id] === undefined);
+  const skippedList = questions
+    .map((qq, i) => ({ qq, i }))
+    .filter(({ qq }) => skipped.includes(qq.id) && answers[qq.id] === undefined);
+  const allAnswered = unanswered.length === 0;
+  const submitReady = practice || allAnswered;
+  const submitReason = submitReady
+    ? "Submit paper"
+    : `Answer all questions to submit — ${unanswered.length} remaining`;
 
   const goto = (i) => { setShowSubmit(false); setOmrView(false); onGoto(i); };
 
   return (
-    <div className="exam-shell">
+    <div className={`exam-shell ${mode === "protected" ? "protected-shell" : ""}`}>
       <div className="candidate-strip">
         <div className="who">
           <b>{candidate.name}</b>
@@ -68,13 +78,25 @@ export default function Exam({
         ) : (
           <span className="saved-note">PRACTICE · EXPLANATIONS ON</span>
         )}
-        <button className="btn small" style={{ background: "#fff" }} onClick={() => setShowSubmit(true)}>Submit</button>
+        <button className="btn small submit-btn" disabled={!submitReady} title={submitReason}
+          onClick={() => submitReady && setShowSubmit(true)}>
+          {submitReady ? "Submit" : `Submit · ${unanswered.length} left`}
+        </button>
       </div>
 
       {strikeMessage && (
         <div className="strike-banner" role="alert">
           <span>{strikeMessage}</span>
           <button className="btn small" onClick={onDismissStrike}>Understood</button>
+        </div>
+      )}
+
+      {attempt.notice && (
+        <div className={`notice-banner ${allAnswered ? "ready" : ""}`} role="status">
+          <span>{attempt.notice}</span>
+          {allAnswered && mode === "protected" && (
+            <button className="btn small primary" onClick={() => setShowSubmit(true)}>Review &amp; submit</button>
+          )}
         </div>
       )}
 
@@ -108,7 +130,16 @@ export default function Exam({
           )}
         </aside>
 
-        {omrView ? (
+        {shielded && mode === "protected" ? (
+          <section className="shield-panel" role="alert" aria-label="Screen shielded">
+            <div className="shield-mark" aria-hidden="true">!</div>
+            <h2>Screenshots are prohibited</h2>
+            <p>
+              This attempt has been recorded as an integrity strike.
+              The question is hidden for a few seconds. {candidate.name} · {candidate.roll}
+            </p>
+          </section>
+        ) : omrView ? (
           <section className="omr-sheet" aria-label="OMR answer sheet">
             <div className="omr-head">
               <h3>Answer Sheet</h3>
@@ -143,7 +174,7 @@ export default function Exam({
               <span>{q.section.toUpperCase()}</span>
               <span>·</span><span>{q.topic}</span>
               {marked.includes(q.id) && (
-                <span style={{ color: "var(--amber)", fontWeight: 700 }}>MARKED FOR REVIEW</span>
+                <span style={{ color: "var(--warn)", fontWeight: 700 }}>MARKED FOR REVIEW</span>
               )}
             </div>
             <p className="q-stem">{q.stem}</p>
@@ -198,12 +229,31 @@ export default function Exam({
             <div><span>SKIPPED</span><b>{skippedCount}</b></div>
             <div><span>UNSEEN</span><b>{unseen}</b></div>
           </div>
+          <div className="skipped-box">
+            <h3>SKIPPED QUESTIONS</h3>
+            {skippedList.length ? (
+              <>
+                <div className="skipped-chips">
+                  {skippedList.map(({ i }) => (
+                    <button key={i} className={i === current ? "current" : ""}
+                      aria-label={`Go to skipped question ${i + 1}`}
+                      onClick={() => goto(i)}>Q{i + 1}</button>
+                  ))}
+                </div>
+                <p>These come back one by one at the end of the paper.</p>
+              </>
+            ) : (
+              <p className="skipped-empty">No skipped questions.</p>
+            )}
+          </div>
         </aside>
       </div>
 
       <div className="exam-actions">
         <button className="btn" disabled={current === 0} onClick={onPrev}>← Previous</button>
-        <button className="btn ghost" onClick={onSkip}>Skip</button>
+        <button className="btn ghost" onClick={onSkip}>
+          {attempt.revisiting ? "Skip for now" : "Skip"}
+        </button>
         <button className="btn ghost" onClick={onMark}>
           {marked.includes(q.id) ? "Unmark" : "Mark for review"}
         </button>
@@ -214,20 +264,28 @@ export default function Exam({
           </span>
         )}
         <span className="spacer"></span>
-        {isLast ? (
+        {isLast && submitReady ? (
           <button className="btn primary" onClick={() => setShowSubmit(true)}>Review &amp; submit</button>
+        ) : isLast && !allAnswered ? (
+          <button className="btn primary" onClick={onSaveNext}>
+            Answer skipped questions ({unanswered.length} left) →
+          </button>
         ) : (
-          <button className="btn primary" onClick={onSaveNext}>Save &amp; Next →</button>
+          <button className="btn primary" onClick={onSaveNext}>
+            {attempt.revisiting ? "Save & next skipped →" : "Save & Next →"}
+          </button>
         )}
       </div>
 
-      {showSubmit && (
+      {showSubmit && submitReady && (
         <div className="overlay" role="dialog" aria-modal="true" aria-label="Review before submitting">
           <section className="slip review-sheet">
             <h2>Review your sheet</h2>
             <p className="sub">
               {mode === "protected" && attempt.deadline ? `Time remaining ${fmtTime(attempt.deadline - now)}. ` : ""}
-              Once submitted, answers cannot be changed.
+              {allAnswered
+                ? "Every question is answered. Once submitted, answers cannot be changed."
+                : "Once submitted, answers cannot be changed."}
             </p>
             <div className="review-counts">
               <div><b>{answered}</b><span>ANSWERED</span></div>
@@ -251,6 +309,27 @@ export default function Exam({
               <button className="btn primary" style={{ flex: 1 }}
                 onClick={() => { setShowSubmit(false); onSubmit(); }}>Submit paper</button>
             </div>
+          </section>
+        </div>
+      )}
+
+      {fullscreenBlocked && mode === "protected" && (
+        <div className="overlay fullscreen-overlay" role="alertdialog" aria-modal="true"
+          aria-label="Return to fullscreen">
+          <section className="review-sheet fullscreen-card">
+            <div className="shield-mark" aria-hidden="true">!</div>
+            <h2>{fullscreenDenied ? "Fullscreen is required" : "You left fullscreen"}</h2>
+            <p className="sub">
+              {fullscreenDenied
+                ? "This protected paper must be taken in fullscreen. Your clock is running."
+                : "Leaving fullscreen is not allowed in protected mode and has been recorded as a strike. Your clock is still running."}
+            </p>
+            <button className="btn primary fullscreen-btn" onClick={onReturnFullscreen}>
+              Return to fullscreen
+            </button>
+            <p className="fullscreen-note">
+              {candidate.name} · {candidate.roll} · Screenshots and leaving the test window are recorded.
+            </p>
           </section>
         </div>
       )}

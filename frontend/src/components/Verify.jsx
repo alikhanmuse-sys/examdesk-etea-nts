@@ -67,7 +67,8 @@ export default function Verify({ bp, onBack, onBegin }) {
             <ul>
               {isEtea ? (
                 <>
-                  <li>One question appears at a time. Use <b>Save &amp; Next</b> to answer, <b>Skip</b> to leave a question for later — skipped questions wait in the tray on the right.</li>
+                  <li>One question appears at a time. Use <b>Save &amp; Next</b> to answer, <b>Skip</b> to leave a question for later — skipped question numbers are listed on the right.</li>
+                  <li>At the end of the paper, skipped questions come back automatically, one by one. <b>Submit unlocks only when every question is answered.</b></li>
                   <li>You may return to any question from the palette and change your answer before submitting.</li>
                 </>
               ) : (
@@ -76,9 +77,10 @@ export default function Verify({ bp, onBack, onBegin }) {
                   <li>Fill one bubble per question. Use the OMR sheet view to scan your whole answer sheet before submitting.</li>
                 </>
               )}
-              <li>The paper opens in fullscreen. Leaving fullscreen, switching tabs or minimising is recorded as an integrity strike; {MAX_STRIKES} strikes auto-submit the paper.</li>
+              <li>The paper opens in fullscreen and must stay there. Leaving fullscreen blocks the paper until you return, and is recorded as an integrity strike; {MAX_STRIKES} strikes auto-submit the paper.</li>
+              <li><b>Screenshots are prohibited.</b> A screenshot attempt hides the question, shows a warning and counts as a strike.</li>
               <li>The clock is controlled by the system and keeps running if you refresh or disconnect. Your answers save the moment you choose them.</li>
-              <li>Copying, pasting and right-click are disabled in protected mode. Your name and roll number are watermarked on the paper.</li>
+              <li>Copying, pasting, text selection and right-click are disabled in protected mode. Your name and roll number are watermarked on the paper.</li>
               <li>Keyboard: <b>A–D</b> answer · <b>← →</b> move · <b>S</b> skip · <b>M</b> mark for review.</li>
             </ul>
           </div>

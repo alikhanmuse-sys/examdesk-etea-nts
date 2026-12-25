@@ -93,42 +93,32 @@ const FAQS = [
   },
 ];
 
-function HeroPreview() {
+const PROFESSIONS = [
+  { file: "hero-engineer.webp", label: "Engineer", alt: "Young engineer holding a white hard hat" },
+  { file: "hero-doctor.webp", label: "Doctor", alt: "Young doctor in a white coat with a stethoscope" },
+  { file: "hero-teacher.webp", label: "Teacher", alt: "Teacher in a teal blazer holding a book" },
+  { file: "hero-student.webp", label: "Student", alt: "Student holding a stack of exam preparation books" },
+];
+
+function HeroProfessions() {
   return (
-    <div className="hero-preview" aria-hidden="true">
-      <div className="preview-strip">
-        <span><b>ETEA</b> · PROTECTED MOCK</span>
-        <span className="preview-timer">23:41</span>
-      </div>
-      <div className="preview-body">
-        <div className="preview-question">
-          <span className="preview-qno">Q7 / 20 · PHYSICS</span>
-          <p>A convex lens has focal length 0.5 m. Its power is:</p>
-          <div className="preview-options">
-            <span><i>A</i> 0.5 D</span>
-            <span><i>B</i> 1 D</span>
-            <span className="chosen"><i>C</i> 2 D</span>
-            <span><i>D</i> 5 D</span>
-          </div>
-        </div>
-        <div className="preview-palette">
-          {Array.from({ length: 20 }, (_, i) => (
-            <span
-              key={i}
-              className={
-                i < 6 ? "done" : i === 6 ? "current" : i === 11 ? "skipped" : ""
-              }
-            >
-              {i + 1}
-            </span>
-          ))}
-          <div className="preview-skipped">SKIPPED · Q12</div>
-        </div>
-      </div>
-      <div className="preview-foot">
-        <span>Save &amp; Next →</span>
-        <span>Submit unlocks when all 20 are answered</span>
-      </div>
+    <div className="hero-professions" aria-label="Future professions ExamDesk students prepare for">
+      {PROFESSIONS.map((person, i) => (
+        <figure className="profession-card" key={person.label}>
+          <img
+            src={`${import.meta.env.BASE_URL}images/${person.file}`}
+            alt={person.alt}
+            width="640"
+            height="800"
+            loading={i < 2 ? "eager" : "lazy"}
+            decoding="async"
+          />
+          <figcaption>{person.label}</figcaption>
+        </figure>
+      ))}
+      <p className="hero-professions-note">
+        One entrance test stands between you and the profession. Rehearse it properly.
+      </p>
     </div>
   );
 }
@@ -174,7 +164,7 @@ export default function Home({
                 <div><b>Instant</b><span>result card + answer review</span></div>
               </div>
             </div>
-            <HeroPreview />
+            <HeroProfessions />
           </div>
         </section>
 

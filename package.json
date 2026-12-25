@@ -1,1 +1,0 @@
-{"description":"ETEA Engineering and NTS NAT-I test preparation platform — interactive past-paper practice and protected exam-style mocks.","name":"examdesk-etea-nts","private":true,"scripts":{"check":"node --check src/app.js && node --check src/data.js","dev":"python3 -m http.server 5173"},"type":"module","version":"0.1.0"}

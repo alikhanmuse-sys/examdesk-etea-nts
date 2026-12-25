@@ -209,7 +209,9 @@ docker-compose.yml
 ## What works
 
 - Full-width website home: header/navigation, hero with profession
-  portraits (engineer, doctor, teacher, student; AI-generated, WebP),
+  portraits (engineer, doctor, teacher, student; AI-generated, WebP) and
+  two main buttons — "Start mock" (opens an ETEA/NTS exam-choice dialog;
+  choosing an exam goes to its verification screen) and "Practice",
   attractive equal-height cards with icons and hover effects, ETEA and
   NTS sections, past-paper room, topic repair, FAQ and footer
   ("A project of LogicStack")

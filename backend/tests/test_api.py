@@ -175,3 +175,19 @@ def test_protected_mode_ignores_practice_filters():
     }
     assert attempt["deadline"] is not None
     assert all("answer" not in q for q in attempt["questions"])
+
+
+def test_screenshot_attempt_counts_as_strike():
+    attempt = client.post("/api/attempts", json={
+        "exam_id": "etea", "mode": "protected", "candidate_name": "Test",
+    }).json()
+    aid = attempt["attempt_id"]
+    shot = client.post(f"/api/attempts/{aid}/integrity",
+                       json={"type": "screenshot-attempt"}).json()
+    assert shot["counted"] is True
+    assert shot["strikes"] == 1
+    # A second event inside the dedupe window is recorded but not counted.
+    again = client.post(f"/api/attempts/{aid}/integrity",
+                        json={"type": "screenshot-attempt"}).json()
+    assert again["counted"] is False
+    assert again["strikes"] == 1

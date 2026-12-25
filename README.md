@@ -12,46 +12,159 @@ Interactive past-paper practice and protected, exam-style mocks for:
 > ETEA or the National Testing Service. Demo papers contain original practice
 > questions in the real pattern proportions, each labelled with its source.
 
-## Run the prototype
+## Stack
 
-No dependencies and no build step.
+| Part | Technology | Folder |
+| --- | --- | --- |
+| Frontend | React 19 + Vite | `frontend/` |
+| Backend | Python 3.12 + FastAPI | `backend/` |
+| Database | SQLite now (schema ready for PostgreSQL) | `backend/examdesk.db` |
+
+The Python API owns the attempt clock, the answer key and scoring whenever it
+is reachable. If it is not (for example the static GitHub Pages demo), the
+frontend falls back to bundled demo data with local scoring and says so on the
+home page.
+
+## Run locally
+
+### 1. Backend (Python API, port 8000)
 
 ```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+
+API docs (interactive): http://localhost:8000/docs
+
+### 2. Frontend (React, port 5173)
+
+```bash
+cd frontend
+npm install
 npm run dev
 # then open http://localhost:5173
 ```
 
-Or serve the folder with any static file server.
+In dev, Vite proxies `/api` to `http://localhost:8000`, so no extra config is
+needed. For a deployed API, copy `frontend/.env.example` to `frontend/.env`
+and set `VITE_API_BASE_URL` before building.
 
-## What works in this prototype
+### Or with Docker
+
+```bash
+docker compose up --build
+# frontend: http://localhost:5173   backend: http://localhost:8000
+```
+
+## API endpoints
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Service health check |
+| GET | `/api/catalog` | Blueprints, past papers, topics, question + per-section counts |
+| GET | `/api/papers` | Past-paper list with source labels |
+| GET | `/api/questions?exam_id=etea\|nts` | Question bank **without** the answer key |
+| POST | `/api/attempts` | Start an attempt (protected questions hide answers; practice accepts `sections` + `question_count`) |
+| GET | `/api/attempts/{id}` | Resume an attempt (answers, deadline, strikes) |
+| POST | `/api/attempts/{id}/answers` | Save one answer (idempotent; rejected after deadline/submit) |
+| POST | `/api/attempts/{id}/integrity` | Record an integrity event; returns strike count |
+| POST | `/api/attempts/{id}/submit` | Submit and score on the server; returns result + full review |
+
+Practice attempts can be shaped from the Practice setup screen (subject
+choices + question-count slider) or directly through the API:
+
+```bash
+curl -X POST http://localhost:8000/api/attempts \
+  -H 'Content-Type: application/json' \
+  -d '{"exam_id":"etea","mode":"practice","sections":["Physics"],"question_count":3}'
+```
+
+`sections` filters to the chosen subject(s) in blueprint order and
+`question_count` limits how many questions are served (clamped to what is
+available). Unknown sections are rejected with 422. Protected attempts
+ignore `sections`, `question_count` and `topic` — a protected paper always
+serves the full 20-question demo paper with the answer key hidden.
+
+## Tests
+
+```bash
+cd backend
+pip install pytest httpx
+python -m pytest tests/ -q
+
+cd ../frontend
+npm run build
+```
+
+## Deployment
+
+GitHub Pages serves static files only — it cannot run Python. Deploy the two
+halves separately:
+
+1. **Frontend → GitHub Pages.** Build with the API URL baked in, then publish
+   `frontend/dist/` (Vite `base: './'` makes project-path hosting work):
+   ```bash
+   cd frontend
+   VITE_API_BASE_URL=https://your-api.example.com npm run build
+   ```
+   Without `VITE_API_BASE_URL` the Pages site still works as a demo on
+   bundled data with local scoring.
+2. **Backend → a Python host** (Render, Railway, Fly.io or a VPS). The
+   included `backend/Dockerfile` runs uvicorn on port 8000; set
+   `EXAMDESK_DB` to a persistent path if the host offers a volume. CORS
+   already allows `https://alikhanmuse-sys.github.io` and local dev.
+3. **Or one server:** `docker compose up --build` runs both containers.
+
+## Project layout
+
+```
+frontend/
+  index.html
+  src/main.jsx            React entry point
+  src/App.jsx             screen state, attempt engine wiring, integrity
+  src/api.js              Python API client (with timeout + fallback signal)
+  src/components/
+    Home.jsx              home desk, exam cards, past-paper room, topic repair
+    PracticeSetup.jsx     subject choices + question-count slider
+    Verify.jsx            ETEA verification / NTS question-book cover
+    Exam.jsx              exam screen, palette/tray, OMR view, submit review
+    Result.jsx            result card, subject split, answer review
+  src/data/fallback.js    bundled demo data for static hosting
+  src/styles.css          design system ("exam hall, refined")
+backend/
+  app/main.py             FastAPI app, SQLite storage, scoring
+  app/seed.json           blueprints + question bank (from the prototype)
+  tests/test_api.py       API tests
+  requirements.txt
+docs/architecture.md      production architecture and traffic plan
+docker-compose.yml
+```
+
+## What works
 
 - Home desk with both exam blueprints, past-paper room and topic repair
 - ETEA verification screen and NTS question-book cover (colour + book number)
-- Protected mock: fullscreen, countdown, server-style deadline display,
-  integrity strikes (tab switch / blur / fullscreen exit), copy-paste blocking,
-  candidate watermark, autosave + resume after refresh, auto-submit on expiry
+- Protected mock: fullscreen, countdown, server-owned deadline, integrity
+  strikes (tab switch / blur / fullscreen exit), copy-paste blocking,
+  candidate watermark, autosave + resume after refresh, auto-submit on
+  expiry or 3 strikes
 - Exam screen: section rail, one question at a time, OMR bubble options,
   question palette (answered / skipped / marked / unseen), rough-work sheet,
   keyboard answering (A–D, arrows, S, M)
 - NTS OMR sheet view — fill and scan the whole answer sheet
+- Practice setup screen: subject choices with available counts and a
+  question-count slider (topic drills open it prefilled)
 - Practice mode with instant explanations; topic drills; review clinic
   that re-serves only missed questions
 - Result card: score bubble, correct/wrong/skipped, subject split,
   integrity summary, full answer review with explanations
 
-## Project layout
-
-```
-index.html            entry point
-src/styles.css        design system ("exam hall, refined")
-src/app.js            attempt engine, screens, protected-mode listeners
-src/data.js           blueprints + sample question bank (original practice)
-docs/architecture.md  production architecture, traffic plan, data model
-```
-
 ## Next steps (see docs/architecture.md)
 
-1. Backend API + PostgreSQL + Redis (attempts, answer events, sessions)
+1. PostgreSQL + Redis (attempts, answer events, sessions) behind the same API
 2. Admin CMS: blueprint builder, spreadsheet import, answer-key review
 3. Real content pipeline with source/provenance labels per paper
 4. Load testing against the spike targets before launch

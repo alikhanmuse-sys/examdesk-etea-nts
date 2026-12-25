@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://alikhanmuse-sys.github.io/examdesk-etea-nts/sitemap.xml

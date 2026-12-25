@@ -1074,3 +1074,25 @@ h1, h2, h3 { letter-spacing: -.02em; }
   .feature-card:hover, .exam-card:hover, .paper-card:hover,
   .topic-card:hover, .steps-grid li:hover { transform: none; }
 }
+
+/* exam-choice dialog (Start mock) */
+.exam-choice-backdrop{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;background:rgba(8,20,44,.62);backdrop-filter:blur(4px)}
+.exam-choice{position:relative;width:min(560px,100%);background:#fff;border-radius:22px;padding:34px 32px 30px;box-shadow:0 30px 70px rgba(8,20,44,.35);animation:exam-choice-in .18s ease}
+@keyframes exam-choice-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.exam-choice-close{position:absolute;top:14px;right:14px;width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--ink-soft);font-size:20px;line-height:1;cursor:pointer}
+.exam-choice-close:hover{color:var(--ink);border-color:#b8c7dd;background:#f4f8ff}
+.exam-choice-eyebrow{font-size:12px;font-weight:800;letter-spacing:.16em;color:var(--blue);margin:0 0 8px}
+.exam-choice-title{font-size:28px;margin:0 0 8px}
+.exam-choice-sub{color:var(--ink-soft);line-height:1.6;margin:0 0 22px}
+.exam-choice-options{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.exam-choice-option{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:20px 18px;border:2px solid var(--line);border-radius:16px;background:linear-gradient(180deg,#fff,#f7faff);cursor:pointer;font:inherit;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.exam-choice-option:hover{transform:translateY(-3px);box-shadow:0 16px 32px rgba(15,32,64,.14)}
+.exam-choice-option.etea:hover{border-color:var(--etea)}
+.exam-choice-option.nts:hover{border-color:var(--nts)}
+.exam-choice-name{font-size:22px;font-weight:900;letter-spacing:.02em}
+.exam-choice-option.etea .exam-choice-name{color:var(--etea)}
+.exam-choice-option.nts .exam-choice-name{color:var(--nts)}
+.exam-choice-detail{color:var(--ink-soft);font-size:14px;line-height:1.5}
+.exam-choice-arrow{margin-top:8px;font-weight:800;color:var(--blue)}
+@media(max-width:620px){.exam-choice{padding:28px 20px 22px}.exam-choice-options{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.exam-choice{animation:none}.exam-choice-option:hover{transform:none}}

@@ -72,7 +72,15 @@ result checking. Countermeasures:
 
 ## Protected mode (production)
 
-- Fullscreen required; exit / tab-hidden / blur recorded as strikes
+- Fullscreen required; exit / tab-hidden / blur recorded as strikes, and
+  the paper stays blocked behind a return-to-fullscreen prompt until the
+  candidate re-enters (clock keeps running)
+- Screenshot attempts (PrintScreen / capture shortcuts the browser reports)
+  shield the question, warn, and count as a strike; OS-level capture cannot
+  be fully blocked by a browser, so this remains deterrence + evidence
+- Submit is gated: a protected paper can only be submitted manually once
+  every question is answered; skipped questions return one by one at the
+  end of the paper (auto-submit on expiry/strikes is unaffected)
 - Configurable strike policy per blueprint (warn → warn → auto-submit)
 - One active session per account; second login invalidates the first
 - Candidate watermark rendered over the question area

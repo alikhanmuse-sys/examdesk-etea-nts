@@ -6,6 +6,7 @@ import Exam, { LETTERS } from "./components/Exam.jsx";
 import Result from "./components/Result.jsx";
 import { BLUEPRINTS, QUESTIONS, PAST_PAPERS, TOPICS } from "./data/fallback.js";
 import * as api from "./api.js";
+import { advanceTarget, canSubmit, remainingCount } from "./examLogic.js";
 
 const SAVE_KEY = "examdesk-attempt-v2";
 const FALLBACK_SECTION_COUNTS = Object.fromEntries(
@@ -100,6 +101,8 @@ export default function App() {
   const [attempt, setAttempt] = useState(null);
   const [result, setResult] = useState(null);
   const [strikeMessage, setStrikeMessage] = useState("");
+  const [shielded, setShielded] = useState(false);
+  const [fullscreenState, setFullscreenState] = useState("unknown"); // unknown | in | out | denied
   const [now, setNow] = useState(Date.now());
   const [saved, setSaved] = useState(loadSaved);
 
@@ -109,6 +112,8 @@ export default function App() {
   screenRef.current = screen;
   const lastStrikeAt = useRef(0);
   const submitting = useRef(false);
+  const everFullscreen = useRef(false);
+  const shieldTimer = useRef(null);
 
   useEffect(() => {
     api.fetchCatalog()
@@ -126,6 +131,7 @@ export default function App() {
         skipped: a.skipped, marked: a.marked, current: a.current,
         deadline: a.deadline, startedAt: a.startedAt, strikes: a.strikes,
         integrityCount: a.integrityCount, rough: a.rough,
+        revisiting: !!a.revisiting, notice: a.notice || "",
       }));
     } catch { /* storage unavailable */ }
   }, []);
@@ -145,6 +151,7 @@ export default function App() {
       examId, mode, topic, sections, questionCount, candidate, bookColour, bookNumber,
       skipped: [], marked: [], current: 0, strikes: 0, integrityCount: 0,
       rough: "", submitted: false, submitNote: "", finishedAt: null,
+      revisiting: false, notice: "",
     };
     let next = null;
     try {
@@ -178,7 +185,15 @@ export default function App() {
   const submit = useCallback(async (auto = false, note = "") => {
     const a = attemptRef.current;
     if (!a || a.submitted || submitting.current) return;
+    // Manual submit is gated: a protected paper can only be submitted once
+    // every question is answered. Auto-submit (time / strikes) bypasses.
+    if (!auto && !canSubmit(a.questions, a.answers, a.mode)) {
+      updateAttempt((p) => ({ ...p,
+        notice: `Answer all questions to submit — ${remainingCount(p.questions, p.answers)} remaining.` }));
+      return;
+    }
     submitting.current = true;
+    setShielded(false);
     const finished = {
       ...a, submitted: true, finishedAt: Date.now(),
       submitNote: note || (auto ? "Time expired — paper submitted automatically." : ""),
@@ -198,9 +213,9 @@ export default function App() {
     setScreen("result");
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     window.scrollTo(0, 0);
-  }, []);
+  }, [updateAttempt]);
 
-  const strike = useCallback((type, label) => {
+  const strike = useCallback((type, label, customMessage = "") => {
     const a = attemptRef.current;
     if (!a || a.mode !== "protected" || a.submitted || screenRef.current !== "exam") return;
     if (a.attemptId) api.recordIntegrity(a.attemptId, type).catch(() => {});
@@ -216,19 +231,54 @@ export default function App() {
       // Let the strike land in state before scoring reads it.
       setTimeout(() => submit(true, `Auto-submitted: ${MAX_STRIKES} integrity strikes recorded.`), 50);
     } else {
-      setStrikeMessage(`${label} recorded — strike ${strikes} of ${MAX_STRIKES}. The clock kept running.`);
+      setStrikeMessage(customMessage
+        ? `${customMessage} Strike ${strikes} of ${MAX_STRIKES}. The clock kept running.`
+        : `${label} recorded — strike ${strikes} of ${MAX_STRIKES}. The clock kept running.`);
     }
   }, [submit, updateAttempt]);
 
   // Protected-mode integrity listeners: deterrence + evidence, not total lockdown.
   useEffect(() => {
-    const onVisibility = () => { if (document.hidden) strike("tab-hidden", "Leaving the test tab"); };
+    const shieldBriefly = () => {
+      setShielded(true);
+      clearTimeout(shieldTimer.current);
+      shieldTimer.current = setTimeout(() => setShielded(false), 3000);
+    };
+    const onVisibility = () => {
+      if (document.hidden) { shieldBriefly(); strike("tab-hidden", "Leaving the test tab"); }
+    };
     const onBlur = () => strike("window-blur", "Leaving the test window");
     const onFullscreen = () => {
       const a = attemptRef.current;
-      if (!document.fullscreenElement && a?.mode === "protected" && !a.submitted && screenRef.current === "exam") {
-        strike("fullscreen-exit", "Exiting fullscreen");
+      if (document.fullscreenElement) {
+        everFullscreen.current = true;
+        setFullscreenState("in");
+        return;
       }
+      if (a?.mode === "protected" && !a.submitted && screenRef.current === "exam") {
+        // Only strike if we had actually entered fullscreen; a browser that
+        // denied the initial request gets the prompt without a strike.
+        if (everFullscreen.current) {
+          setFullscreenState("out");
+          strike("fullscreen-exit", "Exiting fullscreen",
+            "You left fullscreen — that is not allowed in protected mode.");
+        } else {
+          setFullscreenState("denied");
+        }
+      }
+    };
+    const onScreenshotKey = (e) => {
+      const a = attemptRef.current;
+      if (a?.mode !== "protected" || a.submitted || screenRef.current !== "exam") return;
+      const key = (e.key || "").toLowerCase();
+      const screenshotCombo =
+        e.key === "PrintScreen" ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && ["s", "3", "4", "5"].includes(key));
+      if (!screenshotCombo) return;
+      e.preventDefault();
+      shieldBriefly();
+      strike("screenshot-attempt", "Screenshot attempt",
+        "Screenshots are prohibited in protected mode.");
     };
     const blockers = ["copy", "cut", "paste", "contextmenu"].map((evt) => {
       const handler = (e) => {
@@ -245,10 +295,14 @@ export default function App() {
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("blur", onBlur);
     document.addEventListener("fullscreenchange", onFullscreen);
+    document.addEventListener("keydown", onScreenshotKey, true);
+    document.addEventListener("keyup", onScreenshotKey, true);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("fullscreenchange", onFullscreen);
+      document.removeEventListener("keydown", onScreenshotKey, true);
+      document.removeEventListener("keyup", onScreenshotKey, true);
       blockers.forEach(([evt, handler]) => document.removeEventListener(evt, handler));
     };
   }, [strike, updateAttempt]);
@@ -284,39 +338,58 @@ export default function App() {
     const a = attemptRef.current;
     if (!a || a.submitted) return;
     const q = a.questions[index ?? a.current];
-    updateAttempt((p) => ({
-      ...p,
-      answers: { ...p.answers, [q.id]: option },
-      skipped: p.skipped.filter((id) => id !== q.id),
-    }));
+    updateAttempt((p) => {
+      const answers = { ...p.answers, [q.id]: option };
+      const remaining = remainingCount(p.questions, answers);
+      let notice = p.notice;
+      let revisiting = p.revisiting;
+      if (p.mode === "protected" && remaining === 0) {
+        notice = "All questions answered — submit is now available.";
+        revisiting = false;
+      } else if (p.revisiting) {
+        notice = `Now answering skipped questions — ${remaining} remaining.`;
+      }
+      return {
+        ...p, answers, revisiting, notice,
+        skipped: p.skipped.filter((id) => id !== q.id),
+      };
+    });
     if (a.attemptId) api.saveAnswer(a.attemptId, q.id, option).catch(() => setApiOnline(false));
   }, [updateAttempt]);
 
   const goto = useCallback((index) => {
-    updateAttempt((p) => ({ ...p, current: Math.max(0, Math.min(p.questions.length - 1, index)) }));
+    updateAttempt((p) => {
+      const target = Math.max(0, Math.min(p.questions.length - 1, index));
+      const revisiting = p.answers[p.questions[target].id] === undefined && p.revisiting;
+      return { ...p, current: target, revisiting };
+    });
   }, [updateAttempt]);
 
-  const saveNext = useCallback(() => {
-    const a = attemptRef.current;
-    if (!a) return;
-    const q = a.questions[a.current];
-    updateAttempt((p) => ({
-      ...p,
-      skipped: p.answers[q.id] === undefined && !p.skipped.includes(q.id) ? [...p.skipped, q.id] : p.skipped,
-      current: Math.min(p.questions.length - 1, p.current + 1),
-    }));
+  // Save & Next and Skip share one advance rule: move forward normally, and
+  // at the end (or while revisiting) walk the skipped/unanswered queue one
+  // by one until every question has an answer.
+  const advance = useCallback(() => {
+    updateAttempt((p) => {
+      const q = p.questions[p.current];
+      const skipped = p.answers[q.id] === undefined && !p.skipped.includes(q.id)
+        ? [...p.skipped, q.id] : p.skipped;
+      const target = advanceTarget(p.questions, p.answers, p.current, p.revisiting);
+      let notice = p.notice;
+      if (target.complete) {
+        notice = "All questions answered — submit is now available.";
+      } else if (target.stuck) {
+        notice = "This is the last unanswered question — answer it to unlock submit.";
+      } else if (target.revisiting) {
+        notice = `Now answering skipped questions — ${target.remaining} remaining.`;
+      } else if (p.mode === "protected") {
+        notice = "";
+      }
+      return { ...p, skipped, current: target.index, revisiting: target.revisiting, notice };
+    });
   }, [updateAttempt]);
 
-  const skip = useCallback(() => {
-    const a = attemptRef.current;
-    if (!a) return;
-    const q = a.questions[a.current];
-    updateAttempt((p) => ({
-      ...p,
-      skipped: p.answers[q.id] === undefined && !p.skipped.includes(q.id) ? [...p.skipped, q.id] : p.skipped,
-      current: Math.min(p.questions.length - 1, p.current + 1),
-    }));
-  }, [updateAttempt]);
+  const saveNext = advance;
+  const skip = advance;
 
   const mark = useCallback(() => {
     const a = attemptRef.current;
@@ -333,6 +406,7 @@ export default function App() {
     const onKey = (e) => {
       const a = attemptRef.current;
       if (!a || a.submitted || screenRef.current !== "exam") return;
+      if (a.mode === "protected" && !document.fullscreenElement && everFullscreen.current) return;
       const tag = document.activeElement?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
       const key = e.key.toLowerCase();
@@ -347,6 +421,14 @@ export default function App() {
     return () => document.removeEventListener("keydown", onKey);
   }, [answer, saveNext, goto, skip, mark]);
 
+  const requestFullscreen = useCallback(() => {
+    const el = document.documentElement;
+    if (!el.requestFullscreen) { setFullscreenState("denied"); return; }
+    el.requestFullscreen()
+      .then(() => { everFullscreen.current = true; setFullscreenState("in"); })
+      .catch(() => setFullscreenState(everFullscreen.current ? "out" : "denied"));
+  }, []);
+
   const goHome = () => {
     setAttempt(null);
     setResult(null);
@@ -358,7 +440,7 @@ export default function App() {
   const resume = async () => {
     const s = loadSaved();
     if (!s) return goHome();
-    document.documentElement.requestFullscreen?.().catch(() => {});
+    requestFullscreen();
     let restored = {
       attemptId: s.attemptId, examId: s.examId, mode: "protected", topic: null,
       candidate: s.candidate, bookColour: s.bookColour, bookNumber: s.bookNumber,
@@ -368,6 +450,7 @@ export default function App() {
       deadline: s.deadline, startedAt: s.startedAt, strikes: s.strikes || 0,
       integrityCount: s.integrityCount || 0, rough: s.rough || "",
       submitted: false, submitNote: "", finishedAt: null,
+      revisiting: !!s.revisiting, notice: s.notice || "",
     };
     if (s.attemptId) {
       try {
@@ -413,7 +496,9 @@ export default function App() {
         bp={catalog.blueprints[verifyExam]}
         onBack={goHome}
         onBegin={(info) => {
-          document.documentElement.requestFullscreen?.().catch(() => {});
+          everFullscreen.current = false;
+          setFullscreenState("unknown");
+          requestFullscreen();
           setPending(info);
           setScreen("countdown");
         }}
@@ -439,6 +524,10 @@ export default function App() {
         attempt={attempt}
         now={now}
         strikeMessage={strikeMessage}
+        shielded={shielded}
+        fullscreenBlocked={attempt.mode === "protected" && (fullscreenState === "out" || fullscreenState === "denied")}
+        fullscreenDenied={fullscreenState === "denied"}
+        onReturnFullscreen={requestFullscreen}
         onDismissStrike={() => setStrikeMessage("")}
         onAnswer={(option) => answer(option)}
         onOmrAnswer={(index, option) => answer(option, index)}

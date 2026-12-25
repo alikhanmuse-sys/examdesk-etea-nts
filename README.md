@@ -25,6 +25,15 @@ is reachable. If it is not (for example the static GitHub Pages demo), the
 frontend falls back to bundled demo data with local scoring and says so on the
 home page.
 
+## Design identity
+
+ExamDesk has its own "test centre terminal" identity: deep navy and cool
+slate surfaces, electric-blue primary actions, teal for ETEA and crimson for
+NTS, sharp geometric cards and strong sans-serif type. The exam screen runs
+full width, like a CBT terminal, with the section rail on the left, the
+question in the middle and the answer palette plus skipped-question tray on
+the right.
+
 ## Run locally
 
 ### 1. Backend (Python API, port 8000)
@@ -130,10 +139,12 @@ frontend/
     Home.jsx              home desk, exam cards, past-paper room, topic repair
     PracticeSetup.jsx     subject choices + question-count slider
     Verify.jsx            ETEA verification / NTS question-book cover
-    Exam.jsx              exam screen, palette/tray, OMR view, submit review
+    Exam.jsx              full-width exam screen, palette, skipped tray, OMR
+  src/examLogic.js        skipped-queue + submit-gating helpers (unit-tested)
+  tests/examLogic.test.mjs  node --test suite for the exam flow
     Result.jsx            result card, subject split, answer review
   src/data/fallback.js    bundled demo data for static hosting
-  src/styles.css          design system ("exam hall, refined")
+  src/styles.css          design system ("test centre terminal")
 backend/
   app/main.py             FastAPI app, SQLite storage, scoring
   app/seed.json           blueprints + question bank (from the prototype)
@@ -148,12 +159,23 @@ docker-compose.yml
 - Home desk with both exam blueprints, past-paper room and topic repair
 - ETEA verification screen and NTS question-book cover (colour + book number)
 - Protected mock: fullscreen, countdown, server-owned deadline, integrity
-  strikes (tab switch / blur / fullscreen exit), copy-paste blocking,
-  candidate watermark, autosave + resume after refresh, auto-submit on
-  expiry or 3 strikes
-- Exam screen: section rail, one question at a time, OMR bubble options,
-  question palette (answered / skipped / marked / unseen), rough-work sheet,
-  keyboard answering (A–D, arrows, S, M)
+  strikes (tab switch / blur / fullscreen exit / screenshot attempt),
+  copy-paste and text-selection blocking, candidate watermark, autosave +
+  resume after refresh, auto-submit on expiry or 3 strikes
+- Full-width exam screen: section rail, one question at a time, OMR bubble
+  options, question palette (answered / skipped / marked / unseen),
+  rough-work sheet, keyboard answering (A–D, arrows, S, M)
+- Skipped-question flow: skipped numbers are listed in a tray on the right;
+  at the end of the paper they return automatically, one by one, until every
+  question is answered. **Submit stays disabled until all questions are
+  answered** (protected mode; practice can submit any time, and time expiry /
+  3 strikes still auto-submit)
+- Screenshot and fullscreen policy: a screenshot attempt (PrintScreen,
+  Ctrl/Cmd+Shift+S where the browser reports it) hides the question behind a
+  shield, warns the candidate and counts as a strike; leaving fullscreen
+  blocks the paper behind a "return to fullscreen" prompt while the clock
+  keeps running. Honest limit: a browser cannot fully block OS-level
+  screenshots — this is deterrence plus evidence, not total lockdown
 - NTS OMR sheet view — fill and scan the whole answer sheet
 - Practice setup screen: subject choices with available counts and a
   question-count slider (topic drills open it prefilled)

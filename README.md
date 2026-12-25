@@ -36,8 +36,11 @@ the right.
 
 ## Website & public pages
 
-The home page is a full-width website — sticky header/navigation, hero,
+The home page is a full-width website — sticky header/navigation, hero
+with profession portraits (engineer, doctor, teacher and student —
+AI-generated illustrations, optimised WebP in `frontend/public/images/`),
 features, dedicated ETEA and NTS sections, past-paper room, topic repair,
+
 how-it-works, FAQ, call to action and a rich footer — in the same navy
 "test centre terminal" identity as the exam screens. The footer credits
 **A project of [LogicStack](https://logicstack.org)**.
@@ -201,7 +204,8 @@ docker-compose.yml
 
 ## What works
 
-- Full-width website home: header/navigation, hero with terminal preview,
+- Full-width website home: header/navigation, hero with profession
+  portraits (engineer, doctor, teacher, student; AI-generated, WebP),
   features, ETEA and NTS sections, past-paper room, topic repair, FAQ and
   footer ("A project of LogicStack")
 - Public pages — About, Contact, Privacy Policy, Terms of Service,

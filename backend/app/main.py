@@ -30,7 +30,7 @@ TOPICS: list = SEED["topics"]
 
 DB_PATH = Path(os.environ.get("EXAMDESK_DB", BASE_DIR.parent / "examdesk.db"))
 MAX_STRIKES = 3
-STRIKE_TYPES = {"tab-hidden", "window-blur", "fullscreen-exit"}
+STRIKE_TYPES = {"tab-hidden", "window-blur", "fullscreen-exit", "screenshot-attempt"}
 BOOK_COLOURS = ["white", "yellow", "green", "pink"]
 
 app = FastAPI(title="ExamDesk API", version="1.0.0")

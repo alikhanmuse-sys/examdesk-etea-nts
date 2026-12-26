@@ -244,6 +244,10 @@ docker-compose.yml
   that re-serves only missed questions
 - Result card: score bubble, correct/wrong/skipped, subject split,
   integrity summary, full answer review with explanations
+- Temporary feedback preview on the home page (optional name, 1–5 star
+  rating, feedback text): submitted feedback appears in a list on the same
+  page only. It is **not** sent to the API, stored in a database, or kept
+  in localStorage — refreshing the page clears it
 
 ## Coming soon (not live yet)
 

@@ -255,7 +255,7 @@ export default function Exam({
           {attempt.revisiting ? "Skip for now" : "Skip"}
         </button>
         <button className="btn ghost" onClick={onMark}>
-          {marked.includes(q.id) ? "Unmark" : "Mark for review"}
+          {marked.includes(q.id) ? "Unmark" : "Mark"}
         </button>
         {bp.personality === "omr" && (
           <span className="view-toggle" role="group" aria-label="View">

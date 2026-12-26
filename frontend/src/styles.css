@@ -1148,3 +1148,9 @@ h1, h2, h3 { letter-spacing: -.02em; }
   .options { gap: 8px; }
   .option { padding: 12px 14px; }
 }
+
+@media (max-width: 920px) {
+  .exam-actions { display:grid; grid-template-columns:1fr .7fr .7fr 1.3fr; }
+  .exam-actions .btn { min-width:0; font-size:14px; padding:10px 4px; overflow:hidden; text-overflow:ellipsis; }
+  .view-toggle { display:none; }
+}

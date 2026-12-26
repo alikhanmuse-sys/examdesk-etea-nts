@@ -260,11 +260,6 @@ export default function Home({
                 </article>
               ))}
             </div>
-            <div className="api-note" role="status">
-              {apiOnline
-                ? <span><b>Python API connected.</b> Attempts, the clock and scoring are owned by the server.</span>
-                : <span><b>Demo mode.</b> The Python API is not reachable from here, so this page is running on bundled demo data with local scoring. Start the backend (see README) for server-owned attempts.</span>}
-            </div>
           </div>
         </section>
 

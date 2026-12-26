@@ -169,6 +169,157 @@ function HeroProfessions() {
   );
 }
 
+function StarIcon({ filled }) {
+  return (
+    <svg className="feedback-star-icon" viewBox="0 0 24 24" aria-hidden="true"
+      fill={filled ? "currentColor" : "none"} stroke="currentColor"
+      strokeWidth="1.8" strokeLinejoin="round">
+      <path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5z" />
+    </svg>
+  );
+}
+
+function FeedbackSection() {
+  const [name, setName] = useState("");
+  const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [text, setText] = useState("");
+  const [entries, setEntries] = useState([]);
+  const [error, setError] = useState("");
+  const [thanks, setThanks] = useState(false);
+
+  const submit = (event) => {
+    event.preventDefault();
+    if (!rating) {
+      setError("Please choose a star rating.");
+      setThanks(false);
+      return;
+    }
+    if (!text.trim()) {
+      setError("Please write your feedback.");
+      setThanks(false);
+      return;
+    }
+    const entry = {
+      id: `${Date.now()}-${entries.length}`,
+      name: name.trim() || "Anonymous",
+      rating,
+      text: text.trim(),
+      time: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
+    };
+    setEntries((current) => [entry, ...current]);
+    setName("");
+    setRating(0);
+    setHoverRating(0);
+    setText("");
+    setError("");
+    setThanks(true);
+  };
+
+  return (
+    <section className="band band-slate" id="feedback">
+      <div className="site-container">
+        <div className="band-head">
+          <p className="band-eyebrow">FEEDBACK</p>
+          <h2>Share your feedback</h2>
+          <p>
+            This is a temporary preview — feedback you submit here is shown on
+            this page only and is not saved.
+          </p>
+        </div>
+        <div className="feedback-grid">
+          <form className="feedback-card feedback-form" onSubmit={submit} noValidate>
+            <div className="field">
+              <label htmlFor="feedback-name">NAME (OPTIONAL)</label>
+              <input
+                id="feedback-name"
+                type="text"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Your name (optional)"
+                maxLength="60"
+                autoComplete="name"
+              />
+            </div>
+            <fieldset className="feedback-rating">
+              <legend>YOUR RATING</legend>
+              <div className="feedback-stars" role="radiogroup" aria-label="Your rating">
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={rating === value}
+                    aria-label={`${value} star${value === 1 ? "" : "s"}`}
+                    className={`feedback-star${(hoverRating || rating) >= value ? " selected" : ""}`}
+                    onClick={() => { setRating(value); setError(""); }}
+                    onMouseEnter={() => setHoverRating(value)}
+                    onMouseLeave={() => setHoverRating(0)}
+                    onFocus={() => setHoverRating(value)}
+                    onBlur={() => setHoverRating(0)}
+                  >
+                    <StarIcon filled={(hoverRating || rating) >= value} />
+                  </button>
+                ))}
+                <span className="feedback-rating-label" aria-live="polite">
+                  {rating ? `${rating} of 5` : "Tap a star"}
+                </span>
+              </div>
+            </fieldset>
+            <div className="field">
+              <label htmlFor="feedback-text">YOUR FEEDBACK</label>
+              <textarea
+                id="feedback-text"
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                placeholder="What did you like? What should we improve?"
+                maxLength="500"
+                rows="5"
+              />
+              <div className="feedback-count">{text.length} / 500</div>
+            </div>
+            {error && <p className="feedback-error" role="alert">{error}</p>}
+            {thanks && !error && (
+              <p className="feedback-thanks" role="status">
+                Thank you — your feedback is shown on this page.
+              </p>
+            )}
+            <button className="btn primary feedback-submit" type="submit">
+              Submit feedback
+            </button>
+          </form>
+
+          <div className="feedback-card feedback-list-card" aria-live="polite">
+            <h3>Feedback on this page</h3>
+            {entries.length === 0 ? (
+              <p className="feedback-empty">
+                No feedback yet — be the first to share yours.
+              </p>
+            ) : (
+              <ul className="feedback-list">
+                {entries.map((entry) => (
+                  <li className="feedback-entry" key={entry.id}>
+                    <div className="feedback-entry-head">
+                      <strong>{entry.name}</strong>
+                      <span className="feedback-entry-stars" aria-label={`Rated ${entry.rating} of 5`}>
+                        {[1, 2, 3, 4, 5].map((value) => (
+                          <StarIcon key={value} filled={value <= entry.rating} />
+                        ))}
+                      </span>
+                      <time>{entry.time}</time>
+                    </div>
+                    <p>{entry.text}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Home({
   catalog, apiOnline, saved,
   onProtected, onPractice, onTopic, onResume, onDiscard, onSection, onHome,
@@ -414,6 +565,8 @@ export default function Home({
             </div>
           </div>
         </section>
+
+        <FeedbackSection />
 
         {/* ---------- final CTA ---------- */}
         <section className="band band-cta">

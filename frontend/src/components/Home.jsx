@@ -261,7 +261,9 @@ export default function Home({
               ))}
             </div>
             <div className="api-note" role="status">
-              <span>This is a demo website. For feedback, contact on WhatsApp: <a href="https://wa.me/923005768411" target="_blank" rel="noreferrer">+92 300 5768411</a></span>
+              {apiOnline
+                ? <span><b>Python API connected.</b> Attempts, the clock and scoring are owned by the server.</span>
+                : <span>This is a demo website. For feedback, contact on WhatsApp: <a href="https://wa.me/923005768411" target="_blank" rel="noreferrer">+92 300 5768411</a></span>}
             </div>
           </div>
         </section>
